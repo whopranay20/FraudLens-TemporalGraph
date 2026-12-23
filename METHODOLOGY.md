@@ -1,38 +1,27 @@
 # Methodology
 
-## Data provenance and split
+## Data and split
 
-The intended split is train steps 1–29, validation 30–34, test 35–49. Graph-only counts inferred from component order are 2,871 / 23,510 labelled illicit / licit for steps 1–29, 591 / 2,922 for 30–34, and 1,083 / 15,587 for 35–49. These are not verified original time-step assignments: the feature CSV, which contains the time-step column used by the loader, is not included. Weber et al. (2019) train on steps 1–34, so results here are not directly comparable. Models are not refitted on 1–34.
+The three Elliptic CSVs in ignored `data/` were loaded by `causal_graph.data.load`. The run records file SHA-256 values, 203,769 transactions, 234,355 directed edges, 165 numeric features, and 49 time steps. Labels map illicit to 1, licit to 0, and unknown to -1. Unknown-labelled nodes stay in the graph, but the supervised loss and labelled metrics exclude them.
 
-## Prediction time (an assumption)
+The executed chronological split is train steps 1–29, validation 30–34, and test 35–49. Each period contains both known classes. Scaler means and standard deviations use rows from steps 1–29 only. The split is chosen from the observed label counts and is not directly comparable to results that train through step 34.
 
-Scoring is a batch job run **after a time step's graph is complete**. It is not scoring at the moment a transaction is created.
+## Prediction-time assumption
 
-## Transductive limits
+The benchmark scores a transaction after its entire time-step graph is available. It does not model an online prediction at transaction arrival. The loader checks that every edge joins nodes from the same recorded step. GraphSAGE sends messages from source to target, with two layers, so each node aggregates from predecessors up to two hops away.
 
-- Within a test step, all nodes and edges of that step, including unlabelled ones, are present at inference.
-- Across steps the GNNs are applied inductively: there are no cross-step edges (enforced by the loader), and gradients see only steps 1–29.
-- The scaler and Isolation Forest use features of all steps 1–29 nodes, including unknown-label ones. No labels are involved.
-- Labels are assumed available immediately. Real investigations lag, so this is optimistic.
-- One validation period selects the GNN epoch, the threshold and the calibrator. Test is only scored.
+The data format does not reveal whether the final 72 anonymous aggregate columns use information from later transactions. The first 93 columns are treated as local features based on the dataset literature, not independently established by the CSV. Therefore the local-only comparison is the conservative feature baseline; the all-feature benchmark is conditional on feature availability.
 
-## Graph
+## Models and fitting
 
-txId1 -> txId2 is a flow of bitcoin. Messages go source to target, so a node hears only from predecessors, up to two hops.
-The 93 local columns plus forward-only messages use no successor transactions.
-The 72 aggregated columns include **successor** (forward one-hop) statistics (Weber et al.), so "all" may use information from after a transaction's creation.
-Compare "local" and "all" separately. Column meanings are anonymised; the 93/72 boundary rests on the paper.
+- Logistic Regression uses balanced class weights, `max_iter=3000`, and a fixed seed. It is deterministic, so it is run once per feature set.
+- XGBoost uses 300 estimators, depth 6, learning rate 0.05, row and feature sampling of 0.8, and training-label-derived `scale_pos_weight`. Seeds 0, 1, and 2 vary the sampled trees.
+- GraphSAGE uses two SAGEConv layers, hidden width 64, dropout 0.3, Adam at 0.01, weight decay 0.0005, and weighted binary cross-entropy. Training gradients use the induced graph through step 29. The best epoch is selected by validation PR-AUC for up to 200 epochs; seeds are 0, 1, and 2.
 
-## Models
+Each family is fit separately using either all 165 columns or the first 93 local columns. Validation labels select the F1-maximizing threshold and fit a Platt calibration map. Test labels are used only for final metrics.
 
-- Logistic regression (balanced weights), XGBoost (positive weight), Isolation Forest (anomaly score, not a probability).
-- GraphSAGE (mean aggregation) and GAT (one head, default self-loops): two layers, 64 hidden, dropout 0.3, full batch, no sampling.
+## Reporting
 
-## Metrics
+PR-AUC is the primary ranking metric. The run also records ROC-AUC, precision, recall, F1, threshold, confusion matrix, pooled and per-step precision/recall at K=100, Brier score, and 10-bin equal-width and equal-count ECE, both before and after Platt scaling. @K ranks labelled test nodes only, not the full set of transactions that a deployed queue would contain. Every result is linked to the input hashes, split, seed, configuration, software versions, threshold, and saved checkpoint in `artifacts/phase1_verified/results.json` and checkpoint metadata.
 
-- Threshold maximises validation F1.
-- Precision@100 and Recall@100 rank **labelled test nodes only**, pooled and per time step; unknown nodes never enter. The maximum attainable recall is reported, since K=100 caps pooled recall near 0.09.
-- Excluding unknowns means @K does not describe a live queue containing every transaction.
-- Calibration: Platt scaling fitted on validation; test Brier and ECE (10 equal-width and 10 equal-count bins), raw and calibrated, against a constant validation-prevalence baseline. Drift may defeat calibration.
-
-All model tests use synthetic data unless original feature files are supplied. The graph-only checks and timing do not constitute model evaluation.
+This is one chronological benchmark, not a random-split diagnostic, controlled-shift evaluation, or complete unseen-node experiment. The models produce predictive review signals and do not establish causality or prove wrongdoing.

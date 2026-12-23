@@ -31,7 +31,7 @@ Each transaction has one row and one scalar time-step value in the feature file.
 | elliptic_txs_classes.csv | `93e2e7b2405c735ba752bf6ba06b947561deddd1f5a8fc91e46f6a4c0e439493` |
 | elliptic_txs_edgelist.csv | `a35053ba68a98e4382cae2ba65b9d9e36b23b6439e02dff084971b1b72a5156e` |
 
-## Proposed chronological periods
+## Chronological periods used in the P0 benchmark
 
 | Period | Steps | Labelled nodes | Illicit | Licit | Unknown |
 |---|---:|---:|---:|---:|---:|
@@ -39,13 +39,14 @@ Each transaction has one row and one scalar time-step value in the feature file.
 | Validation | 30–34 | 3,513 | 591 | 2,922 | 11,948 |
 | Test | 35–49 | 16,670 | 1,083 | 15,587 | 50,834 |
 
-All three periods contain both labelled classes. Unknown rows remain in the node set but do not enter supervised loss or labelled evaluation. This split is proposed for Phase 1; no real-data model metrics have been produced.
+All three periods contain both labelled classes. Unknown rows remain in the node set but do not enter supervised loss or labelled evaluation. This split was used by the real-data P0 benchmark. Results are summarized in `../EXPERIMENTS.md`; exact values and metadata are in ignored `artifacts/phase1_verified/results.json`.
 
 ## Verification performed
 
 - `python scripts/verify_graph.py data` — completed successfully; graph counts, IDs, components, labels, and edge integrity were printed.
 - `causal_graph.data.load("data")` — completed successfully; checked feature schema, finite values, ID alignment, split masks, and cross-time edges; `matches_published_counts` was true.
-- Existing package test run: `python -m pytest -q` — 7 passed, 22 subtests passed. It used synthetic fixtures; it did not train a benchmark on the Elliptic files.
+- Package test run: `..\causal-graph-env\python.exe -m pytest -q` — 8 passed, 22 subtests passed. It used synthetic fixtures.
+- Real-data baseline: `python -m causal_graph.train --data data --out artifacts/phase1_verified --seeds 3 --epochs 200 --models logreg xgboost graphsage` — completed with 14 model runs (LR once per feature set, XGBoost and GraphSAGE three seeds each per feature set). See `EXPERIMENTS.md`.
 
 ## Important limitation
 

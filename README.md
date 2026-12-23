@@ -1,12 +1,10 @@
 # CAUSAL-GRAPH (ML foundation)
 
-Flags suspicious Bitcoin transactions for human review. This is a research prototype and makes no causal claim. **No real-data model results are included.**
+Flags suspicious Bitcoin transactions for human review. This is a predictive research prototype and makes no causal claim. Executed P0 chronological benchmark results are summarized in [EXPERIMENTS.md](EXPERIMENTS.md); full run metadata and model files are generated under ignored `artifacts/phase1_verified/`.
 
 ## Data status
 
-real_graph_check.json records checks on class and edge files from a third-party mirror: published label and edge totals, graph integrity, and an edge-file SHA-256 match to the Elliptic++ reference. The 49 component groups and their step assignments are inferred from file order; they are not verified against the original feature file's time-step column.
-
-The feature CSV is not included. The tests use synthetic data, and the reported graph timing uses random features. Use the three original Elliptic CSVs from the official Kaggle dataset for model results. Do not substitute an Elliptic++ extension file unless its schema and time-step column have been verified against the loader's expected format.
+`docs/DATA_AUDIT.md` records checksums and integrity checks for the three supplied Elliptic CSVs staged in `data/`. The P0 benchmark uses their verified feature time-step column and reports that observed counts match the published totals. Exact download date and dataset release identifier were not available in the archive.
 
 ## Setup (Python 3.12, CPU)
 
@@ -22,7 +20,11 @@ Place elliptic_txs_features.csv, elliptic_txs_classes.csv, and elliptic_txs_edge
     python -m pytest -q
     python -m causal_graph.train --data data
 
-Check that matches_published_counts is true in artifacts/results.json before interpreting any output as an Elliptic run.
+Check that `matches_published_counts` is true in the selected output folder's `results.json` before interpreting any output as an Elliptic run. Reproduce the verified P0 comparison with:
+
+    python -m causal_graph.train --data data --out artifacts/phase1_verified --seeds 3 --epochs 200 --models logreg xgboost graphsage
+
+Logistic Regression is deterministic and runs once per feature set. XGBoost and GraphSAGE run with seeds 0–2. The command trains all 165 features and the first 93 local features on the same chronological split.
 
 ## Timing and scope
 
@@ -30,7 +32,7 @@ A prior full-graph CPU smoke run with the real edge list and random features too
 
 Checkpoints can be loaded with causal_graph.models.predict(path, raw_features, edges). Only load trusted .joblib files.
 
-Not built: GRU, fusion, SHAP and graph explanations, API, frontend, or Docker. Per-transaction GRU histories are not present in this dataset.
+Not built: GAT and Isolation Forest real-data benchmarks, GRU, fusion, SHAP and graph explanations, API, frontend, or Docker. Inference latency, unseen-node and controlled-shift experiments are not measured. Aggregate feature timing semantics are not verified, so full-feature results require that caveat. Per-transaction GRU histories are not present in this dataset.
 
 ## Project handover
 

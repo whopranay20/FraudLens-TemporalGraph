@@ -10,10 +10,17 @@ from .data import N_LOCAL, load
 from .metrics import evaluate
 from .models import CONVS, GNN_CONFIG, save, train_gnn
 
-def run(data, out="artifacts", seeds=3, epochs=200):
+def run(data, out="artifacts", seeds=3, epochs=200, models=None):
     d = load(data)
     if d["x"].shape[1] != 165:
         raise ValueError("expected 165 feature columns; local/aggregated schema would be wrong")
+    available = {"logreg", "xgboost", "iforest", *CONVS}
+    selected = tuple(available if models is None else models)
+    unknown = set(selected) - available
+    if unknown:
+        raise ValueError(f"unknown model names: {sorted(unknown)}")
+    if not selected:
+        raise ValueError("select at least one model")
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     y, tr, split = d["y"], d["masks"]["train"], d["report"]["split"]
     past = d["t"] <= split["train_end"]
@@ -35,21 +42,29 @@ def run(data, out="artifacts", seeds=3, epochs=200):
 
     for fs, width in (("all", 165), ("local", N_LOCAL)):
         x, schema = d["x"][:, :width], names[:width]
-        lr_cfg = {"max_iter": 3000, "class_weight": "balanced"}
-        lr = LogisticRegression(**lr_cfg).fit(x[tr], y[tr])
-        finish("logreg", fs, 0, lr, lr.predict_proba(x)[:, 1], lr_cfg,
-               extra={"converged": bool(lr.n_iter_[0] < lr_cfg["max_iter"])})
-        xgb_cfg = {"n_estimators": 300, "max_depth": 6, "learning_rate": 0.05,
-                   "scale_pos_weight": float((y[tr] == 0).sum() / (y[tr] == 1).sum())}
-        xgb = XGBClassifier(**xgb_cfg, random_state=0).fit(x[tr], y[tr])
-        finish("xgboost", fs, 0, xgb, xgb.predict_proba(x)[:, 1], xgb_cfg)
-        for seed in range(seeds):
-            iso = IsolationForest(random_state=seed).fit(x[past])
-            finish("iforest", fs, seed, iso, -iso.score_samples(x), {}, probability=False)
-        for kind in CONVS:
+        if "logreg" in selected:
+            # Deterministic for fixed data/configuration; repeated seeds add no information.
+            seed = 0
+            lr_cfg = {"max_iter": 3000, "class_weight": "balanced", "random_state": seed}
+            lr = LogisticRegression(**lr_cfg).fit(x[tr], y[tr])
+            finish("logreg", fs, seed, lr, lr.predict_proba(x)[:, 1], lr_cfg,
+                   extra={"converged": bool(lr.n_iter_[0] < lr_cfg["max_iter"])})
+        if "xgboost" in selected:
             for seed in range(seeds):
-                net, scores, log = train_gnn(d, x, kind, seed, epochs, split["train_end"])
-                finish(kind, fs, seed, net, scores, {**GNN_CONFIG, "epochs": epochs}, extra={"training": log})
+                xgb_cfg = {"n_estimators": 300, "max_depth": 6, "learning_rate": 0.05,
+                           "subsample": 0.8, "colsample_bytree": 0.8,
+                           "scale_pos_weight": float((y[tr] == 0).sum() / (y[tr] == 1).sum())}
+                xgb = XGBClassifier(**xgb_cfg, random_state=seed).fit(x[tr], y[tr])
+                finish("xgboost", fs, seed, xgb, xgb.predict_proba(x)[:, 1], xgb_cfg)
+        if "iforest" in selected:
+            for seed in range(seeds):
+                iso = IsolationForest(random_state=seed).fit(x[past])
+                finish("iforest", fs, seed, iso, -iso.score_samples(x), {}, probability=False)
+        for kind in CONVS:
+            if kind in selected:
+                for seed in range(seeds):
+                    net, scores, log = train_gnn(d, x, kind, seed, epochs, split["train_end"])
+                    finish(kind, fs, seed, net, scores, {**GNN_CONFIG, "epochs": epochs}, extra={"training": log})
 
     summary = {}
     for group in sorted({k.rsplit("_", 1)[0] for k in results}):
@@ -65,6 +80,7 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--data", required=True); a.add_argument("--out", default="artifacts")
     a.add_argument("--seeds", type=int, default=3); a.add_argument("--epochs", type=int, default=200)
+    a.add_argument("--models", nargs="+", choices=["logreg", "xgboost", "iforest", *CONVS], default=None)
     r = run(**vars(a.parse_args()))
     if not r["data"]["matches_published_counts"]:
         print("WARNING: input does not match published Elliptic counts; do not report these as benchmarks.")

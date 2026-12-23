@@ -95,6 +95,12 @@ class GraphTest(Base):
                 np.testing.assert_array_equal(s1[~later], s2[~later])
 
 class CheckpointTest(Base):
+    def test_model_selection_runs_only_requested_model(self):
+        out = self.dir / "selected"
+        r = run(self.dir, out, seeds=1, epochs=1, models=("logreg",))
+        self.assertEqual(set(r["results"]), {"logreg_all_0", "logreg_local_0"})
+        self.assertEqual(len(list(out.glob("*.joblib"))), 2)  # one selected model per feature set
+
     def test_every_checkpoint_reloads_with_identical_predictions(self):
         out = self.dir / "out"
         r = run(self.dir, out, seeds=1, epochs=3)
