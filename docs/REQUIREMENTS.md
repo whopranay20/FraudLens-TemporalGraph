@@ -1,0 +1,46 @@
+# Requirements traceability — CAUSAL-GRAPH
+
+This Phase 0 register is based on the specification text supplied in chat (project overview and sections 1–5) plus the requested Phase 0 workflow. The source text references specification sections 6 and 12, but their contents were not supplied, so setup and learning-guide acceptance criteria from those sections remain unknown. No result or implementation is inferred from an attachment that was not verified.
+
+Status means current repository evidence, not a claim that a benchmark has been completed. “Complete” is limited to the stated acceptance test; it does not mean the entire product is complete.
+
+| ID | Priority | Requirement | Acceptance test | Current status | Evidence / gap | Risk |
+|---|---|---|---|---|---|---|
+| DATA-01 | P0 | Load the three Elliptic CSVs and validate IDs, columns, types, duplicate records, missing values, and labels. | Load the provided files; reject malformed schema, duplicate IDs/edges, invalid labels, missing endpoints, and non-finite features. | PARTIAL | `causal_graph/data.py` validates the dataset used in this repo; full dataset loaded successfully. The separate P0 draft `Downloads/causal_graph.py` has not been integrated or audited by tests. | High |
+| DATA-02 | P0 | Preserve time step and directed transaction edges; reject cross-step edges. | Check one time value per transaction and confirm each edge has equal source and target time. | SATISFIED | Real-data loader accepted all rows and edges with 49 steps; `scripts/verify_graph.py` checks graph integrity. | High |
+| DATA-03 | P0 | Verify the published schema and feature partitions. | Confirm 165 feature columns after ID/time; record the assumed first-93 local and last-72 aggregate boundary. | PARTIAL | 165 columns verified. `N_LOCAL=93` is a paper-based boundary; anonymized column names do not independently prove semantics. | High |
+| DATA-04 | P0 | Record data source/version/date, counts, missingness, and checksums. | Audit report records source, provenance, all file hashes, counts, and label distribution by time. | PARTIAL | Counts and SHA-256 values recorded in `docs/DATA_AUDIT.md`; the supplied archive has no verified download date/version manifest. | Med |
+| LABEL-01 | P0 | Keep unknown labels separate from legitimate labels. | Unknown nodes remain in graph inputs but are absent from supervised loss and labelled metrics. | SATISFIED | `causal_graph/data.py` maps unknown to -1 and builds known-label masks; `tests/test_pipeline.py` checks masks. | High |
+| SPLIT-01 | P0 | Use a documented chronological train/validation/test split selected after label inspection. | All split periods are ordered, have both known classes, and have published counts. | SATISFIED | Proposed split: train 1–29, validation 30–34, test 35–49; counts are in `docs/DATA_AUDIT.md`. | High |
+| LEAK-01 | P0 | Fit preprocessing on training data only; never tune on test labels. | Perturb later-period values and verify fitted preprocessing and model training are unchanged; threshold/calibrator fit only on validation. | PARTIAL | Existing package tests scaler and GNN test isolation; `causal_graph/metrics.py` fits thresholds/calibration on validation. Real-feature model evaluation has not run. | High |
+| LEAK-02 | P0 | Use only information available by the end of the prediction time step. | Audit feature timing and edge visibility; exclude or separately label future-derived features. | BLOCKED | Aggregate columns may encode successor information; exact availability semantics are not established by the data audit. Local-only baseline is required for a conservative comparison. | High |
+| MODEL-01 | P0 | Compare Logistic Regression and XGBoost with GraphSAGE, all-features and local-only. | Run identical chronological splits and metrics; save seeds, configurations, hashes, and checkpoints. | PARTIAL | Models exist in `causal_graph/train.py`; current tests use synthetic data. The separate P0 draft says XGBoost/GraphSAGE were not run. No real-feature run is recorded. | High |
+| MODEL-02 | P1 | Evaluate GAT, GRU temporal encoder, graph-temporal fusion, and Isolation Forest. | Run component/ablation comparisons or document compute/data blockers. | PARTIAL | GAT and Isolation Forest exist in the current package; GRU and fusion are absent. No real-data results. | High |
+| EVAL-01 | P0 | Lead with PR-AUC and report thresholded metrics, confusion matrix, @K, calibration, per-step results, and latency. | Emit all metrics with split, ranking population, threshold, and measurement setup. | PARTIAL | Current `causal_graph/metrics.py` covers most requested metrics; latency is only a prior smoke note and per-step report details require review against the new spec. | Med |
+| EVAL-02 | P1 | Evaluate future-period generalization and valid unseen-node behavior. | Define what is unseen, what features/neighbours are available, and score only with a valid inductive inference method. | BLOCKED | No unseen-node protocol or real benchmark has been executed. Chronological test nodes do not automatically mean nodes are unseen from the graph. | High |
+| SHIFT-01 | P3 | Run controlled feature/graph shifts and report degradation and OOD/uncertainty detection separately from benchmark results. | Record perturbation, features, magnitude, seed, baseline, and detection results. | MISSING | No shift experiment or OOD flag implementation is present. | Med |
+| CAL-01 | P1 | Report calibrated probability, anomaly score, and uncertainty as separate quantities. | Verify each output type and evaluate Brier/ECE/uncertainty quality. | PARTIAL | Calibration and Isolation Forest scores exist; uncertainty flags/metrics are absent. | Med |
+| EXPL-01 | P1 | Provide evidence-linked explanations; never call attention causal. | Explanations identify model, feature space, and supporting graph evidence. | MISSING | No SHAP or graph evidence explanation code is present. | High |
+| API-01 | P2 | Provide FastAPI endpoints backed by saved model artifacts and actual outputs. | Start from documented setup; validate payloads; return score types and model metadata; test unavailable-artifact errors. | MISSING | No API exists. No real trained artifact is included. | Med |
+| UI-01 | P2 | Provide an interactive dashboard and graph visualization connected to API outputs. | Demonstrate actual responses, loading/error/unavailable states, and bounded graph rendering. | MISSING | No dashboard or frontend exists. | Med |
+| DEPLOY-01 | P2 | Provide persistence and Docker Compose only if reliable. | Start the documented stack cleanly and exercise a real model response. | MISSING | No Docker or persistence implementation is present. | Low |
+| DOC-01 | P0 | Explain methods, assumptions, results, and limitations without unsupported claims. | README and methodology match code; no fabricated benchmark metrics. | PARTIAL | Existing docs and this register exist; the P0 draft has a placeholder data provenance field and no verified model results. | Med |
+| DOC-02 | P3 | Provide plain-language learning guide and reproducible walkthrough. | Guide follows the full specification's section 12 and demo uses implemented capabilities only. | PARTIAL | `LEARNING_GUIDE.md` and `DEMO.md` exist, but section 12 text is unavailable and they have not been reconciled against it. | Low |
+| PROC-01 | P0 | Maintain Git, pinned environment, ignored data/artifacts, tests, and phase commits. | Clean Git status; reproducible environment; tests pass; each approved phase committed. | BLOCKED | `.gitignore` is present and environment was created; Git is not installed and this folder has no `.git` metadata. | Med |
+
+## Data-supported split proposal
+
+Use steps 1–29 for training, 30–34 for validation, and 35–49 for test. Each period contains both labelled classes. Counts and per-step distributions are in `DATA_AUDIT.md`. This is a proposal for the first benchmark, not a claim that the model has been trained or evaluated on real data.
+
+## Contradictions and risks
+
+1. The project title includes “CAUSAL”, while the objective explicitly says predictive, not causal. All user-facing copy must preserve the latter distinction.
+2. The requirement to use only information available by the end of a time step conflicts with possible successor-derived aggregate features. Feature semantics need confirmation; local-only is the safer first benchmark.
+3. “Unseen nodes” is not equivalent to later time-step nodes. The test graph and availability assumptions need a separate definition.
+4. “Every test node is unseen” must not be assumed; comparison 6 may equal the chronological test only if the graph construction and inference setup establish it.
+5. Sections 6 and 12 of the PDF and the complete benchmark-comparison specification beyond the supplied section 5 text are unavailable. Requirements tied to them are not guessed here.
+6. The requested `test_causal_graph.py` was not supplied under that name. `Unconfirmed 446072.crdownload` contains test-like Python text but is an unconfirmed download, so it is not run as a trusted test module.
+
+## Phase boundary
+
+Phase 0 only. No model was trained and no model implementation was added. Phase 1 must wait for explicit approval after review of this register and the remaining specification text.

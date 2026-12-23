@@ -1,0 +1,9 @@
+name: causal-graph
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pytorch-cpu=2.15.0
+  - pip
+  - pip:
+      - -r requirements.txt
