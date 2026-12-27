@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 516">
+<rect width="820" height="516" fill="#f4f7f8"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#183044">
+<text x="20" y="30" font-size="20" font-weight="bold">Chronological test PR-AUC</text>
+<text x="20" y="51" font-size="12">Mean across saved runs; labels show run count.</text>
+<text x="20" y="85" font-size="13">fusion_local</text>
+<rect x="205" y="70" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="70" width="260.73" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="85" font-size="12">0.5432 (n=3)</text>
+<text x="20" y="117" font-size="13">gat_all</text>
+<rect x="205" y="102" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="102" width="162.42" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="117" font-size="12">0.3384 (n=3)</text>
+<text x="20" y="149" font-size="13">gat_local</text>
+<rect x="205" y="134" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="134" width="134.14" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="149" font-size="12">0.2795 (n=3)</text>
+<text x="20" y="181" font-size="13">graph_only_local</text>
+<rect x="205" y="166" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="166" width="201.29" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="181" font-size="12">0.4194 (n=3)</text>
+<text x="20" y="213" font-size="13">graphsage_all</text>
+<rect x="205" y="198" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="198" width="203.28" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="213" font-size="12">0.4235 (n=3)</text>
+<text x="20" y="245" font-size="13">graphsage_local</text>
+<rect x="205" y="230" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="230" width="213.58" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="245" font-size="12">0.4450 (n=3)</text>
+<text x="20" y="277" font-size="13">gru_local</text>
+<rect x="205" y="262" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="262" width="186.27" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="277" font-size="12">0.3881 (n=3)</text>
+<text x="20" y="309" font-size="13">iforest_all</text>
+<rect x="205" y="294" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="294" width="17.77" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="309" font-size="12">0.0370 (n=3)</text>
+<text x="20" y="341" font-size="13">iforest_local</text>
+<rect x="205" y="326" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="326" width="18.13" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="341" font-size="12">0.0378 (n=3)</text>
+<text x="20" y="373" font-size="13">logreg_all</text>
+<rect x="205" y="358" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="358" width="99.97" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="373" font-size="12">0.2083 (n=1)</text>
+<text x="20" y="405" font-size="13">logreg_local</text>
+<rect x="205" y="390" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="390" width="96.75" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="405" font-size="12">0.2016 (n=1)</text>
+<text x="20" y="437" font-size="13">xgboost_all</text>
+<rect x="205" y="422" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="422" width="378.89" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="437" font-size="12">0.7894 (n=3)</text>
+<text x="20" y="469" font-size="13">xgboost_local</text>
+<rect x="205" y="454" width="480" height="20" rx="4" fill="#dce6e9"/>
+<rect x="205" y="454" width="370.84" height="20" rx="4" fill="#177f83"/>
+<text x="700" y="469" font-size="12">0.7726 (n=3)</text>
+</g></svg>

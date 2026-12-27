@@ -26,7 +26,7 @@ Use fresh output directories to preserve existing runs. The portfolio configurat
     python -m scripts.verify_results --data data --run artifacts/final_tabular artifacts/final_verification artifacts/portfolio/advanced --example --attention --unseen
     python -m pytest -q -p no:cacheprovider
 
-Data and artifacts are ignored by Git and must be supplied separately. The temporal runs use local features, three seeds and 20 epochs. Full-feature aggregate timing remains unverified.
+Data and artifacts are excluded from Git. Restore the separate model bundle from the private v1.0.0 release using MODEL_BUNDLE.md, and supply the dataset CSVs separately. The temporal runs use local features, three seeds and 20 epochs. Full-feature aggregate timing remains unverified.
 
 ## Demonstrate
 
@@ -41,6 +41,9 @@ Open http://127.0.0.1:8000. See DEMO_GUIDE.md for the walkthrough and configurat
 - ARCHITECTURE.md and METHODOLOGY.md describe the system and evaluation boundaries.
 - EXPERIMENTS.md and LIMITATIONS.md describe results and limitations.
 - LEARNING_GUIDE.md explains the core concepts.
+- docs/PDF_HANDOVER.md maps the specification to evidence and open items.
+- MODEL_BUNDLE.md explains checkpoint restoration and verification.
+- reports/README.md indexes metrics, model metadata and diagnostic results.
 
 ## Published results
 

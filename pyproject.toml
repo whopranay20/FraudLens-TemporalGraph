@@ -1,0 +1,8 @@
+[project]
+name = "causal-graph"
+version = "1.0.0"
+description = "Temporal graph research prototype for Elliptic Bitcoin transaction review"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

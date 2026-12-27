@@ -1,0 +1,9 @@
+{
+  "asset": "fraudlens-model-bundle-v1.zip",
+  "bytes": 33926388,
+  "sha256": "7b2a44ee560be5d3a44092d4fdf97fb6185eadc77ea2723ab3279828523e1cdc",
+  "checkpoint_count": 35,
+  "entries": 73,
+  "release_tag": "v1.0.0",
+  "contents": "Three run directories with checkpoints, score arrays and results; no dataset CSVs."
+}

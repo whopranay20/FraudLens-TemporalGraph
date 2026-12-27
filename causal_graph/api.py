@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Column, Integer, MetaData, String, Table, Text, create_engine, inspect, select
 import joblib
 
-from .data import FILES, load
+from .data import FILES, N_LOCAL, load
+from .registry import dataset_version, read_metadata, model_record
 from .models import induced_graph, predict
 from .temporal import MODES, predict_temporal
 from .metrics import platt, disagreement_cutoff
@@ -79,6 +80,8 @@ class Service:
         self.ids = pd.read_csv(Path(data) / FILES[0], header=None, usecols=[0]).iloc[:, 0].to_numpy()
         self.positions = {int(v): i for i, v in enumerate(self.ids)}
         self.models = {}
+        self.model_metadata = {}
+        self.dataset_version = dataset_version(self.d["report"]["sha256"])
         self.disagreement = {}
         self.disagreement_thresholds = {}
         self.reports = []
@@ -94,8 +97,8 @@ class Service:
                 self.models[stem] = path
         groups = {}
         for stem, path in self.models.items():
-            meta = ( __import__("torch").load(path, weights_only=True) if path.suffix == ".pt"
-                     else joblib.load(path))["meta"]
+            meta = read_metadata(path)
+            self.model_metadata[stem] = model_record(path, meta)
             if meta["calibrator"]:
                 with np.load(path.parent / f"{stem}_scores.npz") as saved:
                     prob = platt(saved["score"], meta["calibrator"])
@@ -131,7 +134,9 @@ class Service:
             result = predict(path, raw, edges)
         probability = result["probability"]
         return {"transaction_id": tx, "step": step, "model": model,
-                "dataset": "Elliptic Bitcoin", "score": float(result["score"][local]),
+                "dataset": "Elliptic Bitcoin", "dataset_version": self.dataset_version,
+                "model_version": self.model_metadata[model]["model_version"],
+                "score": float(result["score"][local]),
                 "fraud_probability": float(probability[local]) if probability is not None else None,
                 "anomaly_score": float(result["score"][local]) if probability is None else None,
                 "uncertainty": float(self.disagreement[model][i]) if model in self.disagreement else None,
@@ -172,18 +177,24 @@ def create_app(service=None):
 
     @app.get("/api/v1/models")
     def models():
-        return {"models": list(current().models)}
+        s = current()
+        return {"models": list(s.models), "model_metadata": s.model_metadata}
 
     @app.get("/api/v1/metrics")
     def metrics():
-        return {"runs": current().reports}
+        s = current()
+        return {"runs": s.reports, "dataset": s.d["report"], "dataset_version": s.dataset_version}
 
     @app.get("/api/v1/transactions/{tx}")
     def transaction(tx: int):
         s = current()
         i = s.index(tx)
+        width = s.d["raw"].shape[1]
+        names = [f"local_{j+1:03}" for j in range(min(N_LOCAL, width))]
+        names += [f"agg_{j+1:03}" for j in range(max(0, width - N_LOCAL))]
         return {"transaction_id": tx, "step": int(s.d["t"][i]),
-                "features": s.d["raw"][i].tolist()}
+                "dataset": "Elliptic Bitcoin", "dataset_version": s.dataset_version,
+                "feature_names": names, "features": s.d["raw"][i].tolist()}
 
     @app.get("/api/v1/transactions/{tx}/graph")
     def graph(tx: int, limit: int = 20):
@@ -230,7 +241,14 @@ def create_app(service=None):
     @app.post("/api/v1/investigate")
     def investigate(request: InvestigationRequest):
         s = current()
-        return s.store.add(request, s.prediction(request.transaction_id, request.model))
+        evidence = explain(request.transaction_id, request.model)
+        prediction = evidence["prediction"]
+        state = "flagged for human review" if prediction["review_flag"] else "not flagged at the selected threshold"
+        evidence["transaction_id"] = request.transaction_id
+        evidence["summary"] = (f"Transaction {request.transaction_id} at step {prediction['step']} "
+                               f"was {state} by {request.model}. "
+                               f"{len(evidence['neighbours']['edges'])} observed edges are shown.")
+        return s.store.add(request, evidence)
 
     frontend = Path("frontend/dist")
     if frontend.is_dir():

@@ -41,3 +41,17 @@ The API reports the standard deviation of calibrated probabilities across seeds 
 ## Model evidence
 
 For Logistic Regression and XGBoost, the API uses SHAP to describe contributions in the model's feature space. For graph models, explanations.py differentiates the target logit with respect to standardized node inputs and multiplies each gradient by its input. It ranks nodes and features by sensitivity. Fusion explanations hold temporal context fixed, so they do not attribute the history branch. These values describe local model sensitivity and do not establish causation.
+
+## Concepts in the code
+
+A directed graph has nodes and ordered edges. In data.load, edges[0] holds source indices and edges[1] holds target indices. Incoming neighbours send messages to the target. In-degree counts incoming edges, and out-degree counts outgoing edges. Sampling a limited number of neighbours reduces memory and changes the approximation. This prototype processes full induced graphs.
+
+GraphSAGE in models.GNN combines a node's features with aggregated incoming neighbour information. Its learned transformation can process new nodes when their features and neighbourhood are available. Two layers extend the receptive field to two hops. Full-batch execution limits scalability.
+
+GAT uses learned attention coefficients to weight incoming messages. The coefficients depend on the current model and neighbourhood. They do not prove a causal relationship. scripts/verify_results.py checks attention normalization and isolated-step inference.
+
+An embedding is a learned vector that summarizes inputs for a later layer. In temporal.FusionNet, the graph and GRU branches produce vectors. The classification head combines enabled vectors with transaction features. The GRU update and reset gates control how the hidden state uses prior context.
+
+Class weighting increases the loss contribution of rare positive examples. Thresholds change the precision-recall trade-off, so metrics report both ranking and threshold-dependent outcomes. The validation period selects thresholds; the test period measures the resulting decisions.
+
+An ablation removes a component while keeping the evaluation protocol fixed. MODES in temporal.py controls the graph, temporal and tabular branches. The temporal-only experiment also includes node features. Compare the saved graph-only, temporal-only and fusion runs under the same local-feature split. Improvements are empirical and can vary by seed.

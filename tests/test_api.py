@@ -27,12 +27,18 @@ class ApiIntegrationTest(unittest.TestCase):
         tx = int(self.service.ids[self.service.d["masks"]["test"].nonzero()[0][0]])
         model = "fusion_local_0"
         self.assertEqual(self.client.get("/health").status_code, 200)
-        self.assertIn(model, self.client.get("/api/v1/models").json()["models"])
+        model_info = self.client.get("/api/v1/models").json()
+        self.assertIn(model, model_info["models"])
+        self.assertTrue(model_info["model_metadata"][model]["model_version"].startswith("sha256:"))
+        self.assertEqual(model_info["model_metadata"][model]["split"]["val_end"], 34)
+        self.assertIn("dataset", self.client.get("/api/v1/metrics").json())
         response = self.client.post("/api/v1/predict", json={"transaction_id": tx, "model": model})
         self.assertEqual(response.status_code, 200)
         pred = response.json()
         self.assertEqual(pred["transaction_id"], tx)
         self.assertTrue(0 <= pred["fraud_probability"] <= 1)
+        self.assertEqual(pred["model_version"], model_info["model_metadata"][model]["model_version"])
+        self.assertTrue(pred["dataset_version"].startswith("sha256:"))
         self.assertIsNotNone(pred["uncertainty"])
         self.assertIsInstance(pred["uncertainty_review"], bool)
         graph = self.client.get(f"/api/v1/transactions/{tx}/graph?limit=3").json()
@@ -50,6 +56,8 @@ class ApiIntegrationTest(unittest.TestCase):
         review = self.client.post("/api/v1/investigate",
                                   json={"transaction_id": tx, "model": model, "decision": "pending"})
         self.assertEqual(review.status_code, 200)
+        self.assertIn("summary", review.json()["evidence"])
+        self.assertEqual(review.json()["evidence"]["prediction"]["model"], model)
         self.assertTrue(self.client.get("/api/v1/investigations").json())
         self.assertEqual(self.client.post("/api/v1/predict",
                                          json={"transaction_id": -1, "model": model}).status_code, 404)

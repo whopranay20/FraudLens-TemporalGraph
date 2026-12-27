@@ -11,4 +11,6 @@ The JSON files in benchmarks/ are copies of recorded local experiment outputs. T
 | benchmarks/diagnostics.json | Separately labelled random-split and synthetic-shift diagnostics |
 | benchmarks/manifest.json | Recorded portfolio run manifest |
 
+Additional handover files include benchmarks/chronological_metrics.csv, benchmarks/model_manifest.json, benchmarks/model_bundle.json and figures/chronological_pr_auc.svg. The model bundle is a separate release asset.
+
 Random and synthetic diagnostics are separate from the chronological benchmark. Older audit and planning documents describe their respective checkpoints and may predate the current implementation. See REFINEMENT_REPORT.md and TEST_REPORT.md for the latest verification and limitations.
