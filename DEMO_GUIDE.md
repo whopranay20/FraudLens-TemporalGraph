@@ -25,7 +25,7 @@ If the runs are missing, follow the two baseline commands in EXPERIMENTS.md and 
 
 1. Overview shows the benchmark and number of saved runs.
 2. In Transaction Explorer, inspect transaction 54751137 with logreg_all_0. Compare the probability and review flag.
-3. View evidence to see the model-linked Logistic Regression SHAP values and observed neighbours.
+3. View evidence to see model-linked Logistic Regression SHAP values and observed neighbours. XGBoost also supports SHAP. Select fusion_local_0 and inspect again to see local graph sensitivity with temporal context held fixed.
 4. Open Graph Intelligence and inspect the directed neighbourhood. Select a node to inspect its transaction ID.
 5. Open Model Laboratory to compare saved PR-AUC, ROC-AUC and F1. The fusion and GRU runs use local features.
 6. Open Investigation, inspect the transaction and save a review decision. Recent reviews are persisted locally.

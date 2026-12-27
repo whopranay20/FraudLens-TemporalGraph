@@ -36,4 +36,8 @@ The fusion head concatenates graph embeddings, temporal embeddings and the trans
 
 Covariate shift changes the distribution of inputs. Concept drift changes the relationship between inputs and labels. The separate diagnostic perturbs one feature and measures changes without refitting. It cannot establish robustness to every real shift.
 
-The API reports the standard deviation of calibrated probabilities across seeds as a disagreement proxy. A small spread can occur even when all models are wrong. The summary script measures how well disagreement ranks errors. Calibration and ranking quality are different questions.
+The API reports the standard deviation of calibrated probabilities across seeds as a disagreement proxy. A small spread can occur even when all models are wrong. The summary script measures how well disagreement ranks errors. Calibration and ranking quality are different questions. The API flags disagreement above the validation 95th percentile for additional review. This is a heuristic and may fail under shift.
+
+## Model evidence
+
+For Logistic Regression and XGBoost, the API uses SHAP to describe contributions in the model's feature space. For graph models, explanations.py differentiates the target logit with respect to standardized node inputs and multiplies each gradient by its input. It ranks nodes and features by sensitivity. Fusion explanations hold temporal context fixed, so they do not attribute the history branch. These values describe local model sensitivity and do not establish causation.

@@ -8,7 +8,7 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 from causal_graph.data import load
 from causal_graph.experiments import metadata
-from causal_graph.metrics import platt
+from causal_graph.metrics import platt, disagreement_cutoff, best_f1_threshold
 
 
 def run(data, folders, output):
@@ -26,7 +26,7 @@ def run(data, folders, output):
                 path = folder / f"{stem}.joblib"
             meta = metadata(path)
             with np.load(folder / f"{stem}_scores.npz") as f:
-                scores = f["score"][test]
+                scores = f["score"]
             key = meta["kind"] + "_" + meta["feature_set"]
             prob = platt(scores, meta["calibrator"]) if meta["calibrator"] else None
             groups.setdefault(key, []).append((metrics, scores, prob))
@@ -35,7 +35,7 @@ def run(data, folders, output):
     for key, runs in groups.items():
         metrics = [r[0] for r in runs]
         # Bootstrap the mean score over seeds on the same labelled test population.
-        mean_score = np.mean([r[1] for r in runs], axis=0)
+        mean_score = np.mean([r[1][test] for r in runs], axis=0)
         boots = []
         for _ in range(200):
             idx = rng.integers(0, len(y), len(y))
@@ -46,9 +46,16 @@ def run(data, folders, output):
         row["ensemble_score_ap_bootstrap_95"] = np.quantile(boots, [0.025, 0.975]).tolist()
         if len(runs) > 1 and all(r[2] is not None for r in runs):
             probs = np.stack([r[2] for r in runs])
-            uncertainty = probs.std(0)
-            threshold = float(metrics[0]["threshold"])
-            error = (mean_score >= threshold) != y
+            val = d["masks"]["val"]
+            cutoff = disagreement_cutoff(probs, val)
+            threshold = best_f1_threshold(d["y"][val], probs[:, val].mean(0))
+            uncertainty = probs[:, test].std(0)
+            error = (probs[:, test].mean(0) >= threshold) != y
+            flagged = uncertainty > cutoff
+            row["disagreement_review"] = {
+                "validation_95pct_cutoff": cutoff, "ensemble_probability_threshold": threshold,
+                "test_flag_fraction": float(flagged.mean()),
+                "error_rate_flagged": float(error[flagged].mean()) if flagged.any() else None}
             row["uncertainty_error_auc"] = (float(roc_auc_score(error, uncertainty))
                                             if len(np.unique(error)) == 2 else None)
         row["runs"] = len(runs)

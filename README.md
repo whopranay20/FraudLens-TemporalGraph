@@ -36,7 +36,8 @@ Open http://127.0.0.1:8000. See DEMO_GUIDE.md for the walkthrough and configurat
 
 ## Documentation
 
-- FINAL_PROJECT_REPORT.md records current verification and outstanding work.
+- FINAL_PROJECT_REPORT.md records project scope and earlier verification.
+- REFINEMENT_REPORT.md records the latest verification and remaining limitations.
 - ARCHITECTURE.md and METHODOLOGY.md describe the system and evaluation boundaries.
 - EXPERIMENTS.md and LIMITATIONS.md describe results and limitations.
 - LEARNING_GUIDE.md explains the core concepts.

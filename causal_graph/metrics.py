@@ -21,6 +21,14 @@ def logit(p):
 def platt(p, cal):
     return expit(cal["a"] * logit(p) + cal["b"])
 
+def disagreement_cutoff(probabilities, validation):
+    """Set the disagreement review cutoff using validation predictions only."""
+    return float(np.quantile(np.std(probabilities[:, validation], axis=0), 0.95))
+
+def best_f1_threshold(y, scores):
+    p, r, thresholds = precision_recall_curve(y, scores)
+    return float(thresholds[np.argmax((2 * p * r / np.maximum(p + r, 1e-12))[:-1])])
+
 def at_k(y, s, k):
     top = np.argsort(-s, kind="stable")[:k]
     return {"k": len(top), "precision_at_k": float(y[top].mean()),
@@ -34,8 +42,7 @@ def prf(y, pred):
 def evaluate(d, s, probability=True, k=100):
     """Ranking population for @K: labelled test nodes only, pooled and per time step."""
     y, t, va, te = d["y"], d["t"], d["masks"]["val"], d["masks"]["test"]
-    p, r, th = precision_recall_curve(y[va], s[va])
-    th = float(th[np.argmax((2 * p * r / np.maximum(p + r, 1e-12))[:-1])])
+    th = best_f1_threshold(y[va], s[va])
     yt, st = y[te], s[te]
     out = {**prf(yt, st >= th), "threshold": th,
            "pr_auc": float(average_precision_score(yt, st)), "roc_auc": float(roc_auc_score(yt, st)),

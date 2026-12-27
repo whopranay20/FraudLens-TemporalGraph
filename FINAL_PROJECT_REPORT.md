@@ -1,5 +1,7 @@
 # CAUSAL-GRAPH final project report
 
+For the latest refinements and verification, see REFINEMENT_REPORT.md. The historical results and work-item ledger below describe the earlier delivery checkpoint.
+
 ## 1. Project overview
 
 CAUSAL-GRAPH is a predictive research prototype for Elliptic Bitcoin transaction review. It combines tabular baselines, graph models and a feature-only temporal GRU. The Python pipeline exports checkpoints, metrics and a canonical prediction table. FastAPI serves saved models to a React/TypeScript dashboard. SQLAlchemy stores review records in SQLite by default and supports a PostgreSQL URL.

@@ -10,13 +10,14 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import Column, Integer, MetaData, String, Table, Text, create_engine, select
+from sqlalchemy import Column, Integer, MetaData, String, Table, Text, create_engine, inspect, select
 import joblib
 
 from .data import FILES, load
 from .models import induced_graph, predict
 from .temporal import MODES, predict_temporal
-from .metrics import platt
+from .metrics import platt, disagreement_cutoff
+from .explanations import graph_sensitivity
 
 
 class PredictionRequest(BaseModel):
@@ -41,7 +42,21 @@ class Store:
                            Column("notes", Text, nullable=False),
                            Column("created_at", String, nullable=False),
                            Column("evidence", Text, nullable=False))
+        self.migrations = Table("schema_migrations", self.meta,
+                                Column("version", Integer, primary_key=True),
+                                Column("applied_at", String, nullable=False))
         self.meta.create_all(self.engine)
+        # Adopt the original v1 table without changing existing review records.
+        columns = {column["name"] for column in inspect(self.engine).get_columns("investigations")}
+        if columns != set(self.table.columns.keys()):
+            raise RuntimeError("Investigation schema differs from version 1")
+        with self.engine.begin() as conn:
+            versions = set(conn.execute(select(self.migrations.c.version)).scalars())
+            if versions - {1}:
+                raise RuntimeError("Database schema is newer than this application")
+            if 1 not in versions:
+                conn.execute(self.migrations.insert().values(
+                    version=1, applied_at=datetime.now(timezone.utc).isoformat()))
 
     def add(self, request, evidence):
         row = {**request.model_dump(), "created_at": datetime.now(timezone.utc).isoformat(),
@@ -65,6 +80,7 @@ class Service:
         self.positions = {int(v): i for i, v in enumerate(self.ids)}
         self.models = {}
         self.disagreement = {}
+        self.disagreement_thresholds = {}
         self.reports = []
         for folder in map(Path, runs):
             report = json.loads((folder / "results.json").read_text(encoding="utf-8"))
@@ -86,9 +102,12 @@ class Service:
                 groups.setdefault((meta["kind"], meta["feature_set"]), []).append((stem, prob))
         for group in groups.values():
             if len(group) > 1:
-                spread = np.std([p for _, p in group], axis=0)
+                probabilities = np.stack([p for _, p in group])
+                spread = np.std(probabilities, axis=0)
+                cutoff = disagreement_cutoff(probabilities, self.d["masks"]["val"])
                 for stem, _ in group:
                     self.disagreement[stem] = spread
+                    self.disagreement_thresholds[stem] = cutoff
         self.store = Store(database)
 
     def index(self, tx):
@@ -117,6 +136,9 @@ class Service:
                 "anomaly_score": float(result["score"][local]) if probability is None else None,
                 "uncertainty": float(self.disagreement[model][i]) if model in self.disagreement else None,
                 "uncertainty_method": "seed probability standard deviation" if model in self.disagreement else None,
+                "uncertainty_review": (bool(self.disagreement[model][i] > self.disagreement_thresholds[model])
+                                       if model in self.disagreement else None),
+                "uncertainty_cutoff": self.disagreement_thresholds.get(model),
                 "review_flag": bool(result["flagged"][local]),
                 "timestamp": datetime.now(timezone.utc).isoformat()}
 
@@ -174,19 +196,26 @@ def create_app(service=None):
         s = current()
         prediction = s.prediction(tx, model)
         attribution = None
-        if model.startswith("logreg_"):
+        if model.startswith(("logreg_", "xgboost_")):
             import shap
             ck = joblib.load(s.models[model])
             meta = ck["meta"]
             i, n = s.index(tx), meta["n_features"]
             x = ((s.d["raw"][i:i+1, :n] - np.array(meta["scaler_mean"])) /
                  np.array(meta["scaler_std"]))
-            explainer = shap.LinearExplainer(ck["model"], np.zeros((1, n)))
+            explainer = (shap.LinearExplainer(ck["model"], np.zeros((1, n)))
+                         if model.startswith("logreg_") else shap.TreeExplainer(ck["model"]))
             values = np.asarray(explainer.shap_values(x))[0]
             top = np.argsort(-np.abs(values))[:10]
             attribution = {"space": "standardized features, log odds",
                            "base_value": float(explainer.expected_value),
                            "features": [{"name": meta["feature_names"][j], "shap": float(values[j])} for j in top]}
+        elif model.startswith(("graphsage_", "gat_", "graph_only_", "fusion_")):
+            i = s.index(tx)
+            keep = s.d["t"] == s.d["t"][i]
+            raw, edges = induced_graph(s.d["raw"], s.d["edges"], keep)
+            attribution = graph_sensitivity(s.models[model], raw, edges, s.d["t"][keep],
+                                            s.d["raw"], s.d["t"], s.ids[keep], int(keep[:i].sum()))
         return {"prediction": prediction, "attribution": attribution, "neighbours": s.graph(tx, 20),
                 "interpretation": "Observed edge context for human review; no causal attribution."}
 

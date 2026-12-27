@@ -1,24 +1,15 @@
 # Test report
 
-## Portfolio application verification
+## Latest verification
 
-The final Python suite passed 13 tests and 27 subtests with 14 warnings in 37.62 seconds. The React TypeScript/Vite build passed. Real-data API tests exercised prediction, graph, SHAP and SQLite review persistence. Browser checks covered navigation, transaction inspection and model comparisons. See FINAL_PROJECT_REPORT.md for commands and remaining gaps.
+- python -m pytest -q -p no:cacheprovider — exit 0, 15 passed, 27 subtests passed, 14 warnings in 38.50 seconds.
+- npm run build from frontend — exit 0, TypeScript and Vite succeeded.
+- python -m scripts.verify_results --data data --run artifacts/final_tabular artifacts/final_verification artifacts/portfolio/advanced --example --attention --unseen — exit 0, 35 checkpoints and complete metric trees verified.
+- python -m scripts.summarize_research --data data --folders artifacts/final_tabular artifacts/final_verification artifacts/portfolio/advanced --output artifacts/portfolio/summary_refined.json — exit 0.
+- Local browser verification covered dashboard loading, transaction inspection, fusion disagreement and graph sensitivity evidence.
 
-## Current verification
+The Python run emitted dependency deprecation and future warnings. No coverage percentage was measured. Synthetic tests check behavior, while checkpoint verification uses the locally supplied Elliptic data and saved runs.
 
-- Command from the project directory: `python -m pytest -q -p no:cacheprovider`, using the project CPU environment with `OMP_NUM_THREADS=1` and `MKL_NUM_THREADS=1`.
-- Result after the validation-boundary correction — **10 passed, 24 subtests passed, 0 failed, 0 skipped** in 31.10 seconds on the final run.
-- The run emitted 13 upstream deprecation warnings. Coverage was not measured.
-- Tests use synthetic fixtures. They establish pipeline behavior, not benchmark performance.
+## Boundaries
 
-## Coverage of behavior
-
-| Area | Checks |
-|---|---|
-| Data | Chronological split, unknown labels, malformed inputs, train-only scaling |
-| Metrics | Hand-checked ECE and @K; threshold and calibration invariant to test-label changes |
-| Graphs | Directed message flow, test-period perturbation invariance, validation-only epoch scoring |
-| Checkpoints | Ten synthetic model checkpoints reload with matching scores and flags; wrong width rejected |
-| Selection | CLI runs only selected model families |
-
-The real-data checkpoint and metric verification procedure is recorded in `FINAL_VERIFICATION_REPORT.md`. API, UI, temporal and fusion tests do not exist because those components are not implemented.
+SQLite persistence was tested. PostgreSQL and a clean Docker Compose startup remain unverified. No production deployment or security assessment is claimed.
