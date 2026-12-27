@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CG_DATA: /app/data
+      CG_RUNS: /app/artifacts/final_tabular,/app/artifacts/final_verification,/app/artifacts/portfolio/advanced
+      CG_DATABASE: sqlite:////app/state/investigations.db
+      OMP_NUM_THREADS: "1"
+    volumes:
+      - ./data:/app/data:ro
+      - ./artifacts:/app/artifacts:ro
+      - reviews:/app/state
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 20s
+      retries: 10
+volumes:
+  reviews:

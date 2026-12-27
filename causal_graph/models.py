@@ -26,17 +26,28 @@ def score_gnn(net, x, edges):
     with torch.no_grad():
         return torch.sigmoid(net(torch.from_numpy(x), torch.from_numpy(edges))).numpy()
 
+def induced_graph(x, edges, keep):
+    """Select nodes and remap edges with both endpoints in the selected graph."""
+    index = np.full(len(keep), -1, dtype=np.int64)
+    index[keep] = np.arange(int(keep.sum()))
+    edge_mask = keep[edges[0]] & keep[edges[1]]
+    return x[keep], index[edges[:, edge_mask]]
+
 def train_gnn(d, x, kind, seed, epochs, train_end):
     torch.manual_seed(seed)
     torch.use_deterministic_algorithms(True)
     # Gradients see only the induced training-period subgraph.
     keep = d["t"] <= train_end
-    new = np.cumsum(keep) - 1
-    etr = torch.from_numpy(new[d["edges"][:, keep[d["edges"][0]]]])
-    xtr = torch.from_numpy(x[keep])
+    x_train, e_train = induced_graph(x, d["edges"], keep)
+    xtr, etr = torch.from_numpy(x_train), torch.from_numpy(e_train)
     ytr = torch.from_numpy(d["y"][keep]).float()
     m = torch.from_numpy(d["masks"]["train"][keep])
     va = d["masks"]["val"]
+    # Include unlabelled validation nodes for messages, without exposing test nodes.
+    val_nodes = (d["t"] > train_end) & (d["t"] <= d["report"]["split"]["val_end"])
+    xval, eval_edges = induced_graph(x, d["edges"], val_nodes)
+    val_known = va[val_nodes]
+    yval = d["y"][val_nodes][val_known]
     net = GNN(kind, x.shape[1], **GNN_CONFIG)
     opt = torch.optim.Adam(net.parameters(), lr=GNN_CONFIG["lr"], weight_decay=GNN_CONFIG["weight_decay"])
     loss_fn = torch.nn.BCEWithLogitsLoss(pos_weight=(ytr[m] == 0).sum() / (ytr[m] == 1).sum())
@@ -47,13 +58,15 @@ def train_gnn(d, x, kind, seed, epochs, train_end):
         if not torch.isfinite(loss):
             raise RuntimeError(f"{kind}: non-finite loss at epoch {epoch}")
         loss.backward(); opt.step()
-        p = score_gnn(net, x, d["edges"])
-        ap = float(average_precision_score(d["y"][va], p[va]))
+        p = score_gnn(net, xval, eval_edges)
+        ap = float(average_precision_score(yval, p[val_known]))
         log.append({"epoch": epoch, "loss": loss.item(), "val_pr_auc": ap})
         if ap > best:
-            best, best_epoch, scores = ap, epoch, p
+            best, best_epoch = ap, epoch
             state = {k: v.clone() for k, v in net.state_dict().items()}
     net.load_state_dict(state)
+    # Score the complete graph only after validation has selected the checkpoint.
+    scores = score_gnn(net, x, d["edges"])
     return net, scores, {"best_epoch": best_epoch, "history": log}
 
 def save(path, model, meta, mean, std):

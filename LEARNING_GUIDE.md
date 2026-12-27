@@ -19,3 +19,21 @@ PR-AUC summarizes ranking quality under class imbalance. F1 depends on a thresho
 ## Feature timing caveat
 
 The local/aggregate feature split is based on the cited paper, while feature meanings are anonymized. The aggregate columns may use successor statistics. A model using those columns may have information unavailable at transaction creation.
+
+## Graph representation
+
+An adjacency representation records which source and target nodes share an edge. The code stores two rows of node indices in data.load. In-degree counts incoming edges and out-degree counts outgoing edges. The graph endpoint returns a bounded set of immediate neighbours. GraphSAGE combines a node's own features with aggregated incoming neighbour features in models.GNN. Its learned hidden vectors are embeddings. Sampling a subset of neighbours can reduce memory, although this implementation uses the full induced graph.
+
+GAT learns attention coefficients for incoming messages in GATConv. These weights describe the model's aggregation and do not prove that an edge caused an outcome.
+
+## Time and fusion
+
+In temporal.step_sequences, each step is summarized by its mean feature vector. The last eight steps form a sequence, with zeros on the left when history is short. A GRU updates a hidden vector using update and reset gates. The update gate controls how much previous state is retained. The reset gate controls how previous state contributes to a candidate state. PyTorch implements these gates in FusionNet.gru.
+
+The fusion head concatenates graph embeddings, temporal embeddings and the transaction features. The graph-only and temporal-only modes disable branches so the comparison measures how performance changes when components are removed. The temporal-only mode includes transaction features. Test_temporal checks that later features cannot change earlier scores or fitted weights.
+
+## Shift and uncertainty
+
+Covariate shift changes the distribution of inputs. Concept drift changes the relationship between inputs and labels. The separate diagnostic perturbs one feature and measures changes without refitting. It cannot establish robustness to every real shift.
+
+The API reports the standard deviation of calibrated probabilities across seeds as a disagreement proxy. A small spread can occur even when all models are wrong. The summary script measures how well disagreement ranks errors. Calibration and ranking quality are different questions.

@@ -1,9 +1,10 @@
 import shutil, tempfile, unittest
+from unittest.mock import patch
 from pathlib import Path
 import numpy as np
 import pandas as pd
 from causal_graph.data import FILES, load
-from causal_graph.metrics import at_k, ece
+from causal_graph.metrics import at_k, ece, evaluate
 from causal_graph.models import predict, train_gnn
 from causal_graph.train import run
 
@@ -68,6 +69,17 @@ class MetricTest(unittest.TestCase):
         self.assertEqual(at_k(y, p, 1)["recall_at_k"], 0.5)
         self.assertEqual(at_k(y, p, 1)["max_recall_at_k"], 0.5)
 
+class EvaluationTest(Base):
+    def test_test_labels_do_not_select_threshold_or_calibrator(self):
+        d = load(self.dir)
+        scores = np.linspace(0.01, 0.99, len(d["y"]))
+        _, threshold, calibrator = evaluate(d, scores)
+        changed = {**d, "y": d["y"].copy()}
+        changed["y"][d["masks"]["test"]] ^= 1
+        _, other_threshold, other_calibrator = evaluate(changed, scores)
+        self.assertEqual(threshold, other_threshold)
+        self.assertEqual(calibrator, other_calibrator)
+
 class GraphTest(Base):
     def test_messages_only_flow_forward(self):
         d = load(self.dir)
@@ -93,6 +105,20 @@ class GraphTest(Base):
                 for k, v in one.state_dict().items():
                     np.testing.assert_array_equal(v.numpy(), two.state_dict()[k].numpy())
                 np.testing.assert_array_equal(s1[~later], s2[~later])
+
+    def test_epoch_scoring_excludes_test_nodes(self):
+        from causal_graph.models import score_gnn
+        d = load(self.dir)
+        val_nodes = (d["t"] > 29) & (d["t"] <= 34)
+        for kind in ("graphsage", "gat"):
+            with self.subTest(kind):
+                with patch("causal_graph.models.score_gnn", wraps=score_gnn) as score:
+                    train_gnn(d, d["x"], kind, 0, 2, 29)
+                self.assertEqual(len(score.call_args_list), 3)
+                for call in score.call_args_list[:2]:
+                    np.testing.assert_array_equal(call.args[1], d["x"][val_nodes])
+                    self.assertLess(int(call.args[2].max()), int(val_nodes.sum()))
+                self.assertEqual(len(score.call_args_list[-1].args[1]), len(d["x"]))
 
 class CheckpointTest(Base):
     def test_model_selection_runs_only_requested_model(self):

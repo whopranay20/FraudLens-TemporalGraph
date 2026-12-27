@@ -1,44 +1,42 @@
-# CAUSAL-GRAPH (ML foundation)
+# CAUSAL-GRAPH
 
-Flags suspicious Bitcoin transactions for human review. This is a predictive research prototype and makes no causal claim. Executed P0 chronological benchmark results are summarized in [EXPERIMENTS.md](EXPERIMENTS.md); full run metadata and model files are generated under ignored `artifacts/phase1_verified/`.
+A predictive research prototype for reviewing Elliptic Bitcoin transactions. Flags are candidates for human review. The project does not establish causality or performance on bank-card fraud.
 
-## Data status
+## What is implemented
 
-`docs/DATA_AUDIT.md` records checksums and integrity checks for the three supplied Elliptic CSVs staged in `data/`. The P0 benchmark uses their verified feature time-step column and reports that observed counts match the published totals. Exact download date and dataset release identifier were not available in the archive.
+The Python pipeline validates the dataset, trains tabular, graph and temporal models, and saves checkpoints and evaluation results. A FastAPI service serves real checkpoint predictions to a React/TypeScript dashboard. Review records persist in SQLite by default. PostgreSQL is supported by the database URL but has not been verified on this host.
 
-## Setup (Python 3.12, CPU)
+## Setup
 
-Create the environment from conda-forge. The environment uses its CPU-only PyTorch package; requirements.txt contains the remaining pinned Python packages.
+Create the CPU environment from environment.yml, then install requirements-app.txt. Install Node.js 24 for the dashboard. Supply the three licensed Elliptic CSV files under data/. Their provenance and checksums are documented in docs/DATA_AUDIT.md.
 
     conda env create -f environment.yml
     conda activate causal-graph
+    python -m pip install -r requirements-app.txt
+    npm --prefix frontend ci
+    npm --prefix frontend run build
 
-## Run
+## Reproduce
 
-Place elliptic_txs_features.csv, elliptic_txs_classes.csv, and elliptic_txs_edgelist.csv in data/ (check the dataset licence).
+Use fresh output directories to preserve existing runs. The portfolio configuration reuses the baseline directories below.
 
-    python -m pytest -q
-    python -m causal_graph.train --data data
+    python -m causal_graph.train --data data --out artifacts/final_tabular --seeds 3 --epochs 200 --models logreg xgboost
+    python -m causal_graph.train --data data --out artifacts/final_verification --seeds 3 --epochs 200 --models graphsage gat iforest
+    python -m causal_graph.experiments --config configs/portfolio.json
+    python -m scripts.verify_results --data data --run artifacts/final_tabular artifacts/final_verification artifacts/portfolio/advanced --example --attention --unseen
+    python -m pytest -q -p no:cacheprovider
 
-Check that `matches_published_counts` is true in the selected output folder's `results.json` before interpreting any output as an Elliptic run. Reproduce the verified P0 comparison with:
+Data and artifacts are ignored by Git and must be supplied separately. The temporal runs use local features, three seeds and 20 epochs. Full-feature aggregate timing remains unverified.
 
-    python -m causal_graph.train --data data --out artifacts/phase1_verified --seeds 3 --epochs 200 --models logreg xgboost graphsage
+## Demonstrate
 
-Logistic Regression is deterministic and runs once per feature set. XGBoost and GraphSAGE run with seeds 0–2. The command trains all 165 features and the first 93 local features on the same chronological split.
+    python -m uvicorn causal_graph.api:app --host 127.0.0.1 --port 8000
 
-## Timing and scope
+Open http://127.0.0.1:8000. See DEMO_GUIDE.md for the walkthrough and configuration. Docker Compose is prepared for a local demonstration, with clean startup still unverified.
 
-A prior full-graph CPU smoke run with the real edge list and random features took about 1.2 seconds per GraphSAGE epoch and 1.0 second per GAT epoch on one CPU core, with about 1.2 GB peak memory. These timings are not real-data model results or production inference latency. Full GNN runs were estimated at roughly 45 minutes; allow 4 GB RAM.
+## Documentation
 
-Checkpoints can be loaded with causal_graph.models.predict(path, raw_features, edges). Only load trusted .joblib files.
-
-Not built: GAT and Isolation Forest real-data benchmarks, GRU, fusion, SHAP and graph explanations, API, frontend, or Docker. Inference latency, unseen-node and controlled-shift experiments are not measured. Aggregate feature timing semantics are not verified, so full-feature results require that caveat. Per-transaction GRU histories are not present in this dataset.
-
-## Project handover
-
-- [Architecture](ARCHITECTURE.md) describes implemented data flow and boundaries.
-- [Methodology](METHODOLOGY.md) documents the temporal protocol and leakage caveats.
-- [Experiments](EXPERIMENTS.md) distinguishes verified smoke checks from missing benchmarks.
-- [Limitations](LIMITATIONS.md) lists unsupported claims and deferred capabilities.
-- [Learning guide](LEARNING_GUIDE.md) explains the implemented graph and evaluation concepts.
-- [Demo walkthrough](DEMO.md) gives a reproducible local run sequence.
+- FINAL_PROJECT_REPORT.md records current verification and outstanding work.
+- ARCHITECTURE.md and METHODOLOGY.md describe the system and evaluation boundaries.
+- EXPERIMENTS.md and LIMITATIONS.md describe results and limitations.
+- LEARNING_GUIDE.md explains the core concepts.

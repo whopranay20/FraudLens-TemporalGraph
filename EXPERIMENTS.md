@@ -1,32 +1,42 @@
 # Experiments
 
-## P0 chronological benchmark
+## Temporal and fusion experiments
 
-The real-data baseline was run with `python -m causal_graph.train --data data --out artifacts/phase1_verified --seeds 3 --epochs 200 --models logreg xgboost graphsage` in the `causal-graph` environment. The split is train steps 1–29, validation 30–34, test 35–49. Results use the 16,670 labelled test transactions (1,083 illicit, 15,587 licit); unknown labels remain in the graph and are excluded from supervised loss and labelled metrics. All feature and class/edge hashes, package versions, configuration, seeds, thresholds, calibration values, per-step metrics, and checkpoints are in the ignored local `artifacts/phase1_verified/` directory.
+The local-feature runs in artifacts/portfolio/advanced used three seeds and 20 epochs. Mean chronological test PR-AUC was 0.4194 for graph-only, 0.3881 for GRU with transaction features, and 0.5432 for full fusion. Local XGBoost scored 0.7726.
 
-PR-AUC is the primary ranking metric. Values below are test means and population standard deviations across seeded runs. Logistic Regression is deterministic for a fixed split and config, so it is run once per feature set; its “± 0” is not a multi-seed uncertainty estimate.
+The summary in artifacts/portfolio/summary.json includes bootstrap intervals and disagreement diagnostics. Separate random and synthetic-shift diagnostics are in artifacts/diagnostics. They are excluded from the chronological benchmark.
 
-| Model | Feature set | Seeds | PR-AUC | ROC-AUC | F1 |
+## Chronological benchmark
+
+The real Elliptic CSVs were evaluated using train steps 1–29, validation 30–34 and test 35–49. Test metrics use 16,670 labelled transactions, including 1,083 illicit labels. Unknown labels remain in the graph and are excluded from supervised loss and labelled metrics.
+
+The current runs are in `artifacts/final_tabular/` and `artifacts/final_verification/`. Each folder contains results.json, score arrays and checkpoints with configuration, split, feature schema, hashes, package versions, threshold and calibration metadata. The data and artifacts are ignored by Git and must be supplied separately.
+
+| Model | Features | Runs | Test PR-AUC mean ± population SD | ROC-AUC mean | F1 mean |
 |---|---|---:|---:|---:|---:|
-| Logistic Regression | all 165 | 1 (seed 0) | 0.2083 ± 0.0000 | 0.8544 ± 0.0000 | 0.3144 ± 0.0000 |
-| Logistic Regression | local 93 | 1 (seed 0) | 0.2016 ± 0.0000 | 0.8442 ± 0.0000 | 0.3383 ± 0.0000 |
-| XGBoost | all 165 | 3 | 0.7894 ± 0.0007 | 0.9237 ± 0.0024 | 0.7325 ± 0.0285 |
-| XGBoost | local 93 | 3 | 0.7726 ± 0.0010 | 0.9164 ± 0.0010 | 0.7107 ± 0.0129 |
-| GraphSAGE | all 165 | 3 | 0.4235 ± 0.0562 | 0.8710 ± 0.0006 | 0.4980 ± 0.0171 |
-| GraphSAGE | local 93 | 3 | 0.4450 ± 0.0425 | 0.8684 ± 0.0026 | 0.6007 ± 0.0203 |
+| logreg | all | 1 | 0.2083 ± 0.0000 | 0.8544 | 0.3144 |
+| logreg | local | 1 | 0.2016 ± 0.0000 | 0.8442 | 0.3383 |
+| xgboost | all | 3 | 0.7894 ± 0.0007 | 0.9237 | 0.7325 |
+| xgboost | local | 3 | 0.7726 ± 0.0010 | 0.9164 | 0.7107 |
+| gat | all | 3 | 0.3384 ± 0.0544 | 0.8377 | 0.4635 |
+| gat | local | 3 | 0.2795 ± 0.0331 | 0.8328 | 0.3583 |
+| graphsage | all | 3 | 0.4235 ± 0.0562 | 0.8710 | 0.4980 |
+| graphsage | local | 3 | 0.4450 ± 0.0425 | 0.8684 | 0.6007 |
+| iforest | all | 3 | 0.0370 ± 0.0006 | 0.1872 | 0.1220 |
+| iforest | local | 3 | 0.0378 ± 0.0001 | 0.1780 | 0.1221 |
 
-The 0.8 XGBoost row-level and column-level sampling settings plus `random_state` make its three runs distinct. GraphSAGE uses seeds 0, 1, and 2, two SAGEConv layers, hidden width 64, dropout 0.3, Adam learning rate 0.01, weight decay 0.0005, weighted binary cross-entropy, and validation PR-AUC checkpoint selection for up to 200 epochs. Logistic Regression uses balanced class weights and max_iter 3000. Threshold and Platt calibrator are fitted on validation only. PR-AUC/ROC-AUC rank raw scores; thresholded metrics use the validation-selected threshold. Brier and ECE, pooled and per-step @K (K=100), confusion matrices, and the full per-step results are saved in `results.json`.
+All means come from the saved real-data outputs. PR-AUC is average precision. Logistic Regression is deterministic and runs once per feature set. Other models use seeds 0–2. Isolation Forest outputs an anomaly score without a fraud probability. Thresholds and supervised probability calibration use validation labels only.
 
-These are benchmark outputs from an executed run, not synthetic metrics. They do not establish that graph features improve detection: GraphSAGE trails XGBoost, and GraphSAGE all-feature PR-AUC is lower than its local-only result in this split. The aggregate feature semantics/timing are not proven by the anonymous CSV columns; treat “all” as a dataset-feature benchmark and “local” as the more conservative comparison until feature availability is verified. This is one chronological partition. It is not a random-split, unseen-node, or controlled-shift experiment.
+XGBoost leads on PR-AUC in this split. The all-feature results depend on unverified availability of the 72 aggregate columns. The first 93 local features form the more conservative comparison. Graph models use full induced-period graphs and assume the complete time-step graph is available at inference.
 
-## Other evidence
+## Reproduce and verify
 
-| Run | Data | Result status |
-|---|---|---|
-| Pipeline test run | Synthetic fixtures | 8 tests and 22 subtests passed; see `TEST_REPORT.md`. |
-| Graph-only integrity check | Supplied Elliptic CSVs | Counts, labels, hashes, and graph checks are recorded in `docs/DATA_AUDIT.md`. |
-| Earlier full-graph timing note | Real edges with random features | Not a model result or inference-latency measurement. |
+    python -m causal_graph.train --data data --out artifacts/final_tabular --seeds 3 --epochs 200 --models logreg xgboost
+    python -m causal_graph.train --data data --out artifacts/final_verification --seeds 3 --epochs 200 --models graphsage gat iforest
+    python -m scripts.verify_results --data data --run artifacts/final_tabular artifacts/final_verification --example --attention --unseen
 
-## Reproducibility files
+Use fresh output directories to preserve existing runs. The verification script reloads checkpoints and recalculates the complete metric records. Local latency measurements are in `artifacts/final_latency.json` and the method is documented in `FINAL_VERIFICATION_REPORT.md`.
 
-The `artifacts/phase1_verified/results.json` file records all per-run metrics and dataset metadata. Each `.pt`/`.joblib` checkpoint embeds configuration, feature schema, scaler values, split, input hashes, package versions, selected threshold, and calibrator. Score arrays are stored alongside checkpoints. The artifact directory is ignored by Git to keep large data and model files out of source control; regenerate it with the command above.
+## Historical evidence and limitations
+
+`artifacts/phase1_verified/` retains the earlier P0 run. Its graph training scored the full disconnected graph during checkpoint selection, although only validation labels selected the checkpoint. Use the corrected runs above for the stricter evaluation protocol.

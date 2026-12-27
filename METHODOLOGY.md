@@ -16,12 +16,15 @@ The data format does not reveal whether the final 72 anonymous aggregate columns
 
 - Logistic Regression uses balanced class weights, `max_iter=3000`, and a fixed seed. It is deterministic, so it is run once per feature set.
 - XGBoost uses 300 estimators, depth 6, learning rate 0.05, row and feature sampling of 0.8, and training-label-derived `scale_pos_weight`. Seeds 0, 1, and 2 vary the sampled trees.
-- GraphSAGE uses two SAGEConv layers, hidden width 64, dropout 0.3, Adam at 0.01, weight decay 0.0005, and weighted binary cross-entropy. Training gradients use the induced graph through step 29. The best epoch is selected by validation PR-AUC for up to 200 epochs; seeds are 0, 1, and 2.
+- GraphSAGE uses two SAGEConv layers, hidden width 64, dropout 0.3, Adam at 0.01, weight decay 0.0005, and weighted binary cross-entropy. Training gradients use the induced graph through step 29. Each epoch scores only the induced validation graph. The best epoch is selected by validation PR-AUC for up to 200 epochs. The full graph is scored after checkpoint selection. Seeds are 0, 1, and 2.
+- GAT uses the same training protocol and two GATConv layers. GATConv adds self-loops by default. Both graph models use all available incoming neighbours in each period rather than sampled neighbourhoods. This full-batch prototype has higher memory requirements than a sampled implementation.
 
-Each family is fit separately using either all 165 columns or the first 93 local columns. Validation labels select the F1-maximizing threshold and fit a Platt calibration map. Test labels are used only for final metrics.
+The earlier GraphSAGE run scored the full disconnected graph during each epoch, although only validation labels selected the checkpoint. It is retained as historical evidence. The corrected run separates validation scoring from final full-graph inference and is stored under `artifacts/final_verification/`.
+
+Each family is fit separately using either all 165 columns or the first 93 local columns. Validation labels select the F1-maximizing threshold and fit a Platt calibration map for supervised models. Isolation Forest returns an anomaly score without a probability. Test labels are used only for final metrics.
 
 ## Reporting
 
-PR-AUC is the primary ranking metric. The run also records ROC-AUC, precision, recall, F1, threshold, confusion matrix, pooled and per-step precision/recall at K=100, Brier score, and 10-bin equal-width and equal-count ECE, both before and after Platt scaling. @K ranks labelled test nodes only, not the full set of transactions that a deployed queue would contain. Every result is linked to the input hashes, split, seed, configuration, software versions, threshold, and saved checkpoint in `artifacts/phase1_verified/results.json` and checkpoint metadata.
+PR-AUC is the primary ranking metric. The run also records ROC-AUC, precision, recall, F1, threshold, confusion matrix, pooled and per-step precision/recall at K=100, Brier score, and 10-bin equal-width and equal-count ECE for supervised probabilities before and after Platt scaling. @K ranks labelled test nodes only, not the full set of transactions that a deployed queue would contain. Results link to input hashes, split, seed, configuration, software versions, threshold, and saved checkpoint in `artifacts/final_tabular/`, `artifacts/final_verification/` and checkpoint metadata.
 
-This is one chronological benchmark, not a random-split diagnostic, controlled-shift evaluation, or complete unseen-node experiment. The models produce predictive review signals and do not establish causality or prove wrongdoing.
+This is one chronological benchmark, not a random-split diagnostic or controlled-shift experiment. All test IDs are unseen in the training graph, so the unseen-node comparison uses the same test population. The models produce predictive review signals and do not establish causality or prove wrongdoing.

@@ -1,0 +1,1 @@
+{"data":"data","out":"artifacts/portfolio","existing_runs":["artifacts/final_tabular","artifacts/final_verification"],"baseline_models":[],"temporal_models":["graph_only","gru","fusion"],"features":["local"],"seeds":3,"epochs":20,"hidden":32,"length":8,"dropout":0.2}
