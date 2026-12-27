@@ -1,0 +1,421 @@
+{
+  "seed": 42,
+  "bootstrap_repeats": 200,
+  "note": "Intervals describe AP of mean raw scores, not mean per-seed AP.",
+  "groups": {
+    "logreg_all": {
+      "pr_auc": {
+        "mean": 0.20826947616357197,
+        "std": 0.0
+      },
+      "roc_auc": {
+        "mean": 0.8544117872690391,
+        "std": 0.0
+      },
+      "precision": {
+        "mean": 0.19482529854046882,
+        "std": 0.0
+      },
+      "recall": {
+        "mean": 0.8134810710987996,
+        "std": 0.0
+      },
+      "f1": {
+        "mean": 0.3143621766280107,
+        "std": 0.0
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.19432319823374783,
+        0.22285684003677408
+      ],
+      "runs": 1
+    },
+    "xgboost_all": {
+      "pr_auc": {
+        "mean": 0.7893508197541205,
+        "std": 0.000662267674676106
+      },
+      "roc_auc": {
+        "mean": 0.9236767690985079,
+        "std": 0.0023918820587645194
+      },
+      "precision": {
+        "mean": 0.7319362742864456,
+        "std": 0.06330482722691755
+      },
+      "recall": {
+        "mean": 0.7362265312403817,
+        "std": 0.004847034702377236
+      },
+      "f1": {
+        "mean": 0.7325310641430526,
+        "std": 0.028494993394976628
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.770462259472792,
+        0.8146238766575796
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.04490710040026797,
+        "ensemble_probability_threshold": 0.5796843589158324,
+        "test_flag_fraction": 0.03953209358128374,
+        "error_rate_flagged": 0.17754172989377845
+      },
+      "uncertainty_error_auc": 0.8068326755093486,
+      "runs": 3
+    },
+    "logreg_local": {
+      "pr_auc": {
+        "mean": 0.2015638015934608,
+        "std": 0.0
+      },
+      "roc_auc": {
+        "mean": 0.8441626693551774,
+        "std": 0.0
+      },
+      "precision": {
+        "mean": 0.2154040404040404,
+        "std": 0.0
+      },
+      "recall": {
+        "mean": 0.7876269621421976,
+        "std": 0.0
+      },
+      "f1": {
+        "mean": 0.33829069998017053,
+        "std": 0.0
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.18874605902070407,
+        0.2152589129975964
+      ],
+      "runs": 1
+    },
+    "xgboost_local": {
+      "pr_auc": {
+        "mean": 0.7725787290654309,
+        "std": 0.001009304270583718
+      },
+      "roc_auc": {
+        "mean": 0.9163714926631393,
+        "std": 0.0009900939798030736
+      },
+      "precision": {
+        "mean": 0.7146938316660648,
+        "std": 0.04103694764556783
+      },
+      "recall": {
+        "mean": 0.708833487226839,
+        "std": 0.01349357354064821
+      },
+      "f1": {
+        "mean": 0.7107262428971842,
+        "std": 0.012912507286948866
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.7509480210413858,
+        0.7913748522551272
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.02246307190261366,
+        "ensemble_probability_threshold": 0.508907061649449,
+        "test_flag_fraction": 0.07114577084583083,
+        "error_rate_flagged": 0.18887015177065766
+      },
+      "uncertainty_error_auc": 0.8136721600213026,
+      "runs": 3
+    },
+    "iforest_all": {
+      "pr_auc": {
+        "mean": 0.03702285862185652,
+        "std": 0.00060154784266577
+      },
+      "roc_auc": {
+        "mean": 0.18723402473942516,
+        "std": 0.015146405141528931
+      },
+      "precision": {
+        "mean": 0.06497090422931624,
+        "std": 3.1824657303051233e-06
+      },
+      "recall": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "f1": {
+        "mean": 0.12201442116844215,
+        "std": 5.6120075408913485e-06
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.03518690521769074,
+        0.039198798172625254
+      ],
+      "runs": 3
+    },
+    "graphsage_all": {
+      "pr_auc": {
+        "mean": 0.42349517761081046,
+        "std": 0.0561802604811015
+      },
+      "roc_auc": {
+        "mean": 0.8710169034446653,
+        "std": 0.0005605484018455752
+      },
+      "precision": {
+        "mean": 0.44712292390361236,
+        "std": 0.024421969024795605
+      },
+      "recall": {
+        "mean": 0.5626346568174823,
+        "std": 0.00513183502632597
+      },
+      "f1": {
+        "mean": 0.4980011223655874,
+        "std": 0.017109262856574756
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.43685209173457995,
+        0.5080513306686114
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.10634909144121155,
+        "ensemble_probability_threshold": 0.4535241966306763,
+        "test_flag_fraction": 0.049250149970006,
+        "error_rate_flagged": 0.4579780755176614
+      },
+      "uncertainty_error_auc": 0.8608955811868105,
+      "runs": 3
+    },
+    "gat_all": {
+      "pr_auc": {
+        "mean": 0.3383646223178227,
+        "std": 0.05436966434060177
+      },
+      "roc_auc": {
+        "mean": 0.83768745225199,
+        "std": 0.010724756577485116
+      },
+      "precision": {
+        "mean": 0.44953894514383563,
+        "std": 0.005668331044876708
+      },
+      "recall": {
+        "mean": 0.4795321637426901,
+        "std": 0.029241385968639257
+      },
+      "f1": {
+        "mean": 0.463478649908509,
+        "std": 0.012419848099279629
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.4011605970093173,
+        0.46841431658217875
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.13175041470370139,
+        "ensemble_probability_threshold": 0.5041463172374075,
+        "test_flag_fraction": 0.08536292741451709,
+        "error_rate_flagged": 0.32817990161630356
+      },
+      "uncertainty_error_auc": 0.8050391782092391,
+      "runs": 3
+    },
+    "iforest_local": {
+      "pr_auc": {
+        "mean": 0.03777218871794943,
+        "std": 0.00014215475924597503
+      },
+      "roc_auc": {
+        "mean": 0.1780107220143816,
+        "std": 0.008830245982490895
+      },
+      "precision": {
+        "mean": 0.06504523297628252,
+        "std": 0.00011062880414044202
+      },
+      "recall": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "f1": {
+        "mean": 0.12214546419935557,
+        "std": 0.00019504293124042636
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.03431263253509896,
+        0.03952413754854002
+      ],
+      "runs": 3
+    },
+    "graphsage_local": {
+      "pr_auc": {
+        "mean": 0.4449539866262513,
+        "std": 0.04245512012594193
+      },
+      "roc_auc": {
+        "mean": 0.8684271542666928,
+        "std": 0.0026440643883903917
+      },
+      "precision": {
+        "mean": 0.6252430572944895,
+        "std": 0.05496894258231464
+      },
+      "recall": {
+        "mean": 0.5814096645121576,
+        "std": 0.013409061810275166
+      },
+      "f1": {
+        "mean": 0.6007423223517684,
+        "std": 0.020318793348934813
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.45790509436010807,
+        0.5209268022229586
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.07168340248138447,
+        "ensemble_probability_threshold": 0.516132454117963,
+        "test_flag_fraction": 0.07420515896820636,
+        "error_rate_flagged": 0.28698464025869036
+      },
+      "uncertainty_error_auc": 0.7932889377821449,
+      "runs": 3
+    },
+    "gat_local": {
+      "pr_auc": {
+        "mean": 0.2794581767082139,
+        "std": 0.03305560428598369
+      },
+      "roc_auc": {
+        "mean": 0.832810241537274,
+        "std": 0.010541511522017636
+      },
+      "precision": {
+        "mean": 0.24186057153582738,
+        "std": 0.019961522248581498
+      },
+      "recall": {
+        "mean": 0.6946752847029855,
+        "std": 0.00529536796986311
+      },
+      "f1": {
+        "mean": 0.35827910647430145,
+        "std": 0.021786579968859895
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.3222153070971675,
+        0.36782911361287507
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.0911141854027022,
+        "ensemble_probability_threshold": 0.324296878305339,
+        "test_flag_fraction": 0.15476904619076184,
+        "error_rate_flagged": 0.5089147286821706
+      },
+      "uncertainty_error_auc": 0.8315342617992358,
+      "runs": 3
+    },
+    "graph_only_local": {
+      "pr_auc": {
+        "mean": 0.4193605172960162,
+        "std": 0.03822441126819401
+      },
+      "roc_auc": {
+        "mean": 0.8584151214078277,
+        "std": 0.0039035485829120283
+      },
+      "precision": {
+        "mean": 0.43180461506209883,
+        "std": 0.0645762063853606
+      },
+      "recall": {
+        "mean": 0.5500153893505694,
+        "std": 0.018472349754538212
+      },
+      "f1": {
+        "mean": 0.48051440770148585,
+        "std": 0.03833342206152111
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.4531324215976141,
+        0.5186868460414658
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.11734059689059476,
+        "ensemble_probability_threshold": 0.48017556228992997,
+        "test_flag_fraction": 0.05056988602279544,
+        "error_rate_flagged": 0.2680901542111507
+      },
+      "uncertainty_error_auc": 0.8182111946385814,
+      "runs": 3
+    },
+    "gru_local": {
+      "pr_auc": {
+        "mean": 0.3880648082207941,
+        "std": 0.030351916062402545
+      },
+      "roc_auc": {
+        "mean": 0.8592871220765194,
+        "std": 0.0020201053462900456
+      },
+      "precision": {
+        "mean": 0.5372674362955964,
+        "std": 0.040183887236471774
+      },
+      "recall": {
+        "mean": 0.5583256386580486,
+        "std": 0.01850309432464037
+      },
+      "f1": {
+        "mean": 0.5466507632594279,
+        "std": 0.021487379266341904
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.3792631545675963,
+        0.4430564128466256
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.042658946902426366,
+        "ensemble_probability_threshold": 0.4413805802509927,
+        "test_flag_fraction": 0.0811637672465507,
+        "error_rate_flagged": 0.1670362158167036
+      },
+      "uncertainty_error_auc": 0.7278641789914531,
+      "runs": 3
+    },
+    "fusion_local": {
+      "pr_auc": {
+        "mean": 0.5431885175700127,
+        "std": 0.02712400279451757
+      },
+      "roc_auc": {
+        "mean": 0.8513587679894322,
+        "std": 0.005096276034582602
+      },
+      "precision": {
+        "mean": 0.24748141234733115,
+        "std": 0.035599445558396205
+      },
+      "recall": {
+        "mean": 0.6562019082794706,
+        "std": 0.024514998770993994
+      },
+      "f1": {
+        "mean": 0.35716085025314603,
+        "std": 0.0333776592398618
+      },
+      "ensemble_score_ap_bootstrap_95": [
+        0.5338785824114254,
+        0.5961361484693307
+      ],
+      "disagreement_review": {
+        "validation_95pct_cutoff": 0.07755911862852637,
+        "ensemble_probability_threshold": 0.27250125418473037,
+        "test_flag_fraction": 0.0749250149970006,
+        "error_rate_flagged": 0.5988791032826261
+      },
+      "uncertainty_error_auc": 0.8673888259118336,
+      "runs": 3
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# CAUSAL-GRAPH
+# FraudLens TemporalGraph (CAUSAL-GRAPH)
 
 A predictive research prototype for reviewing Elliptic Bitcoin transactions. Flags are candidates for human review. The project does not establish causality or performance on bank-card fraud.
 
@@ -41,3 +41,7 @@ Open http://127.0.0.1:8000. See DEMO_GUIDE.md for the walkthrough and configurat
 - ARCHITECTURE.md and METHODOLOGY.md describe the system and evaluation boundaries.
 - EXPERIMENTS.md and LIMITATIONS.md describe results and limitations.
 - LEARNING_GUIDE.md explains the core concepts.
+
+## Published results
+
+Aggregate experiment outputs and diagnostics are indexed in reports/README.md. Raw datasets and model checkpoints are supplied separately.
